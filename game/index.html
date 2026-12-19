@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SKYLANTERN RESCUE — Ride the Wind Currents</title>
+<meta name="description" content="A flight game about riding glowing wind currents: 12 missions, 5 airspaces, 4 aircraft, ring runs, rescues, storm gates and lit-runway landings.">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="sky" aria-label="Skylantern Rescue flight view"></canvas>
+
+<div id="banner" class="hidden" role="status"></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<div id="touch-controls" aria-hidden="true">
+  <button id="touch-throttle-up" type="button">THR +</button>
+  <button id="touch-throttle-down" type="button">THR −</button>
+  <button id="touch-brake" type="button">BRAKE</button>
+</div>
+
+<div id="overlay" class="hidden">
+  <div id="overlay-card">
+    <div id="overlay-content"></div>
+  </div>
+</div>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
