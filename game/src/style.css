@@ -1,0 +1,119 @@
+/* SKYLANTERN RESCUE — page shell, banners, hangar overlay, touch controls.
+   The flight view, HUD and instruments are drawn on the canvas itself. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1626; }
+body {
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #f4ecd8;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+}
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+.hidden { display: none !important; }
+
+/* centre tutorial / event banner, one line, inside the gameplay */
+#banner {
+  position: fixed; left: 50%; top: 12.5%; transform: translateX(-50%);
+  max-width: min(88vw, 740px); text-align: center; pointer-events: none;
+  font-size: clamp(15px, 2vw, 23px); font-weight: 800; letter-spacing: .04em;
+  color: #fff7e0; text-shadow: 0 2px 14px rgba(0,0,0,.65), 0 0 34px rgba(255,176,64,.45);
+  padding: 10px 22px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(10,24,44,.42), rgba(10,24,44,.18));
+  border: 1px solid rgba(255,214,140,.35);
+  transition: opacity .35s ease;
+}
+#banner small { display: block; font-size: .52em; font-weight: 600; letter-spacing: .14em; color: #ffd98a; margin-top: 2px; }
+
+/* achievement toast, lower right, never blocks the view */
+#toast {
+  position: fixed; right: 18px; bottom: 118px; pointer-events: none;
+  background: rgba(9,22,40,.88); border: 1px solid rgba(255,205,110,.65);
+  border-radius: 12px; padding: 10px 14px; max-width: 300px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+#toast b { color: #ffd98a; letter-spacing: .08em; font-size: 12px; }
+#toast span { display: block; font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+/* touch throttle cluster (shown only on coarse pointers) */
+#touch-controls { display: none; }
+@media (pointer: coarse) {
+  #touch-controls {
+    display: flex; flex-direction: column; gap: 10px;
+    position: fixed; right: 14px; bottom: 150px; z-index: 5;
+  }
+  #touch-controls button {
+    font: inherit; font-weight: 800; letter-spacing: .06em;
+    color: #fff3d6; background: rgba(10,26,48,.62);
+    border: 1px solid rgba(255,214,140,.55); border-radius: 999px;
+    padding: 14px 18px; min-width: 96px;
+  }
+  #touch-controls button:active { background: rgba(255,176,64,.55); }
+}
+
+/* hangar / mission board / settlement overlay */
+#overlay {
+  position: fixed; inset: 0; z-index: 10; overflow-y: auto;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(16,38,66,.88), rgba(5,12,24,.94));
+  backdrop-filter: blur(3px);
+  display: flex; justify-content: center; align-items: flex-start;
+  padding: 26px 16px 40px;
+}
+#overlay-card { width: min(1060px, 100%); }
+#overlay-content h1 {
+  font-size: clamp(30px, 5vw, 52px); letter-spacing: .06em; line-height: 1.02;
+  color: #fff3d6; text-shadow: 0 3px 22px rgba(255,160,50,.35);
+}
+#overlay-content h1 .accent { color: #ffb040; }
+#overlay-content .tagline { margin: 8px 0 4px; font-size: clamp(14px, 2vw, 18px); color: #cfe2f5; }
+#overlay-content .tagline b { color: #ffd98a; }
+#overlay-content h2 {
+  margin: 24px 0 10px; font-size: 15px; letter-spacing: .22em; color: #ffd98a;
+  border-bottom: 1px solid rgba(255,214,140,.3); padding-bottom: 6px;
+}
+.grid { display: grid; gap: 10px; }
+.grid.missions { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
+.grid.aircraft { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
+.grid.modes { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
+.card {
+  text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: linear-gradient(165deg, rgba(28,54,88,.92), rgba(13,28,50,.94));
+  border: 1px solid rgba(160,200,240,.28); border-radius: 14px; padding: 13px 15px;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.card:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(255,205,110,.8); }
+.card:disabled { opacity: .45; cursor: default; }
+.card.selected { border-color: #ffb040; box-shadow: 0 0 0 1px #ffb040, 0 8px 24px rgba(255,160,50,.18); }
+.card .kicker { font-size: 11px; letter-spacing: .18em; color: #9fc4e8; font-weight: 700; }
+.card .name { font-size: 19px; font-weight: 800; margin: 3px 0 4px; color: #fff7e0; }
+.card .desc { font-size: 13px; line-height: 1.45; color: #c9dcf0; }
+.card .meta { margin-top: 8px; font-size: 12px; color: #ffd98a; font-weight: 700; letter-spacing: .04em; }
+.card .stars { color: #ffb040; letter-spacing: .2em; }
+.statbar { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .12em; color: #9fc4e8; margin-top: 5px; }
+.statbar .track { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+.statbar .fill { height: 100%; background: linear-gradient(90deg, #ffb040, #ffd98a); border-radius: 3px; }
+.achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+.achievement {
+  border: 1px solid rgba(160,200,240,.22); border-radius: 10px; padding: 8px 11px;
+  background: rgba(13,28,50,.7); font-size: 13px; color: #8fb2d4;
+}
+.achievement.earned { color: #fff3d6; border-color: rgba(255,205,110,.65); background: rgba(64,42,10,.55); }
+.achievement b { display: block; font-size: 13.5px; }
+.big-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.big-actions button, .primary {
+  font: inherit; font-size: 17px; font-weight: 800; letter-spacing: .05em; cursor: pointer;
+  color: #2a1802; background: linear-gradient(180deg, #ffd98a, #ffb040);
+  border: none; border-radius: 999px; padding: 13px 30px;
+  box-shadow: 0 10px 26px rgba(255,160,50,.3);
+}
+.big-actions button.ghost {
+  color: #fff3d6; background: rgba(20,42,70,.85);
+  border: 1px solid rgba(255,214,140,.55); box-shadow: none;
+}
+.settlement { text-align: center; padding: 30px 10px; }
+.settlement .verdict { font-size: clamp(34px, 6vw, 58px); font-weight: 900; letter-spacing: .05em; color: #fff3d6; }
+.settlement .stars-big { font-size: 44px; color: #ffb040; letter-spacing: .3em; margin: 8px 0; text-shadow: 0 0 26px rgba(255,176,64,.6); }
+.settlement table { margin: 14px auto; border-collapse: collapse; font-size: 16px; }
+.settlement td { padding: 5px 18px; text-align: left; color: #cfe2f5; }
+.settlement td:last-child { text-align: right; font-weight: 800; color: #fff7e0; }
+.controls-line { margin-top: 18px; font-size: 13.5px; color: #9fc4e8; line-height: 1.7; }
+.controls-line b { color: #fff3d6; background: rgba(255,255,255,.1); border-radius: 5px; padding: 1px 7px; }
